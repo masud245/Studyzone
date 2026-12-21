@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Zone – কুইজ চ্যালেঞ্জ</title>
+<meta name="description" content="প্রতিদিন নতুন কুইজ, ৫ম থেকে ১০ম শ্রেণি। শেখো, অনুশীলন করো, এগিয়ে যাও।">
+<meta name="theme-color" content="#0c0b09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0b09'/%3E%3Ctext x='32' y='44' font-size='32' font-weight='700' text-anchor='middle' fill='%23d4a935' font-family='Arial'%3ESZ%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0b09;--card:#17150f;--line:#2e2a1d;--text:#f4efe1;--mute:#a59f8b;--gold:#d4a935;--gold2:#f0cf6b;--ok:#3fb67a;--bad:#e5534b;--on-gold:#1a1405}
+[data-theme=light]{--bg:#f7f4ea;--card:#fff;--line:#e6dfc8;--text:#1d1a10;--mute:#6f6954;--gold:#a67c0a;--gold2:#8a6606;--ok:#1f8f5a;--bad:#c93c35;--on-gold:#fff}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Hind Siliguri',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-weight:700;font-size:1.25rem;color:var(--gold)}
+.logo small{display:block;font-size:.68rem;font-weight:500;color:var(--mute);margin-top:-6px}
+.hbtn{display:flex;gap:8px}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+h1{font-size:1.6rem;line-height:1.3}h2{font-size:1.15rem;margin-bottom:12px}
+.mute{color:var(--mute);font-size:.92rem}
+.tabs{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+.tabs button{flex:1;padding:10px;background:none;border:0;cursor:pointer;color:var(--mute)}
+.tabs button.on{background:var(--gold);color:var(--on-gold);font-weight:600}
+label{display:block;font-size:.88rem;margin:12px 0 4px;color:var(--mute)}
+input{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--on-gold);font-weight:700;cursor:pointer;font-size:1rem}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.alt{background:none;border:1px solid var(--gold);color:var(--gold)}
+.err{color:var(--bad);font-size:.9rem;margin-top:10px;min-height:1.2em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.35rem;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chip{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer}
+.chip.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold);font-weight:600}
+.note{margin-top:12px;font-size:.9rem;color:var(--gold)}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 18px}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.tag{display:inline-block;font-size:.8rem;color:var(--gold);border:1px solid var(--line);border-radius:8px;padding:1px 10px}
+.q{font-size:1.2rem;font-weight:600;margin:10px 0 16px}
+.opt{display:block;width:100%;text-align:left;padding:13px 15px;margin-bottom:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--bg))}
+.fb{border-left:4px solid var(--gold);padding:10px 14px;margin-top:6px;background:var(--bg);border-radius:8px}
+.score{font-size:3rem;font-weight:700;color:var(--gold);text-align:center;line-height:1.1}
+.center{text-align:center}
+.rev{border-top:1px solid var(--line);padding:12px 0}
+.rev b{color:var(--ok)}
+.lb{list-style:none;padding:0}
+.lb li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.lb li.me{color:var(--gold);font-weight:600}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--on-gold);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Study Zone<small>শেখো • অনুশীলন করো • এগিয়ে যাও</small></div>
+  <div class="hbtn">
+    <button class="ghost" id="themeBtn" aria-label="থিম পরিবর্তন">◐</button>
+    <button class="ghost hidden" id="logoutBtn">লগআউট</button>
+  </div>
+</header>
+
+<main>
+  <!-- লগইন / রেজিস্ট্রেশন -->
+  <section id="auth">
+    <div class="card">
+      <h1>কুইজ চ্যালেঞ্জে স্বাগতম</h1>
+      <p class="mute">প্রতিদিন নতুন কুইজ, ৫ম থেকে ১০ম শ্রেণির জন্য। ভুল উত্তরের সমাধানও পাবেন।</p>
+      <div class="tabs"><button id="tabLogin" class="on">লগইন</button><button id="tabReg">রেজিস্ট্রেশন</button></div>
+      <form id="loginForm">
+        <label>ইমেইল</label><input id="lEmail" type="email" autocomplete="email" required>
+        <label>পাসওয়ার্ড</label><input id="lPass" type="password" autocomplete="current-password" required>
+        <div class="err" id="lErr"></div>
+        <button class="btn" type="submit">লগইন করুন</button>
+      </form>
+      <form id="regForm" class="hidden">
+        <label>পূর্ণ নাম</label><input id="rName" autocomplete="name" required>
+        <label>ইউজার নেম (ইংরেজি অক্ষর, সংখ্যা বা _)</label><input id="rUser" autocomplete="username" required>
+        <label>ইমেইল</label><input id="rEmail" type="email" autocomplete="email" required>
+        <label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="rPass" type="password" autocomplete="new-password" required>
+        <label>পাসওয়ার্ড নিশ্চিত করুন</label><input id="rPass2" type="password" autocomplete="new-password" required>
+        <div class="err" id="rErr"></div>
+        <button class="btn" type="submit">অ্যাকাউন্ট খুলুন</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- হোম -->
+  <section id="home" class="hidden">
+    <div class="card">
+      <h1 id="hello"></h1>
+      <p class="mute" id="uname"></p>
+      <div class="stats">
+        <div class="stat"><b id="sPts">০</b><span class="mute">পয়েন্ট</span></div>
+        <div class="stat"><b id="sStreak">০</b><span class="mute">দিনের স্ট্রিক</span></div>
+        <div class="stat"><b id="sQuiz">০</b><span class="mute">কুইজ</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>আজকের কুইজ</h2>
+      <p class="mute">তোমার ক্লাস বেছে নাও</p>
+      <div class="chips" id="chips"></div>
+      <div class="note hidden" id="played"></div>
+      <div class="err" id="hErr"></div>
+      <button class="btn" id="startBtn">কুইজ শুরু করো</button>
+    </div>
+    <div class="card"><h2>সেরা ১০ জন</h2><ol class="lb" id="lb"></ol></div>
+  </section>
+
+  <!-- কুইজ -->
+  <section id="quiz" class="hidden">
+    <div class="card">
+      <div class="mute" id="progTxt"></div>
+      <div class="bar"><i id="progBar"></i></div>
+      <span class="tag" id="qSubject"></span>
+      <div class="q" id="qText"></div>
+      <div id="opts"></div>
+      <div class="fb hidden" id="fb"></div>
+      <button class="btn hidden" id="nextBtn">পরের প্রশ্ন</button>
+    </div>
+  </section>
+
+  <!-- ফলাফল -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <div class="score" id="rScore"></div>
+      <p class="center" id="rMsg" style="margin-top:6px"></p>
+      <p class="center mute" id="rPts"></p>
+      <button class="btn" id="homeBtn">হোমে ফিরে যাও</button>
+      <button class="btn alt" id="againBtn">আবার অনুশীলন করো</button>
+    </div>
+    <div class="card" id="reviewCard"><h2>ভুল উত্তরের সমাধান</h2><div id="review"></div></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, runTransaction, increment, collection, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBgDjVOrR6i67h4K1iEP3SMLYxZXFWBWF4",
+  authDomain: "studyzone-a067d.firebaseapp.com",
+  projectId: "studyzone-a067d",
+  storageBucket: "studyzone-a067d.firebasestorage.app",
+  messagingSenderId: "62094262813",
+  appId: "1:62094262813:web:f01a6597b895a19f103cf4",
+  measurementId: "G-9ESGH43D46"
+});
+const auth = getAuth(app), db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const views = ['auth', 'home', 'quiz', 'result'];
+const show = (v) => { views.forEach((x) => $(x).classList.toggle('hidden', x !== v)); scrollTo(0, 0); };
+const toast = (m) => { $('toast').textContent = m; $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 2200); };
+
+let user = null, profile = null, registering = false;
+let cls = Number(localStorage.getItem('sz_class')) || 6;
+let quiz = null, idx = 0, score = 0, wrong = [], answered = false, alreadyPlayed = false;
+
+// থিম
+const setTheme = (t) => { document.documentElement.dataset.theme = t; localStorage.setItem('sz_theme', t); };
+setTheme(localStorage.getItem('sz_theme') || 'dark');
+$('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+// লগইন / রেজিস্ট্রেশন ট্যাব
+const tab = (reg) => {
+  $('loginForm').classList.toggle('hidden', reg); $('regForm').classList.toggle('hidden', !reg);
+  $('tabLogin').classList.toggle('on', !reg); $('tabReg').classList.toggle('on', reg);
+};
+$('tabLogin').onclick = () => tab(false); $('tabReg').onclick = () => tab(true);
+
+const authMsg = (e) => ({
+  'auth/invalid-credential': 'ইমেইল বা পাসওয়ার্ড ভুল।', 'auth/invalid-email': 'ইমেইল ঠিকভাবে লিখুন।',
+  'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।', 'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+  'auth/too-many-requests': 'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার চেষ্টা করুন।', 'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+  taken: 'এই ইউজার নেম আগেই নেওয়া হয়েছে।'
+}[e.code || e.message] || 'কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault(); $('lErr').textContent = '';
+  const b = e.submitter; b.disabled = true;
+  try { await signInWithEmailAndPassword(auth, $('lEmail').value.trim(), $('lPass').value); }
+  catch (x) { $('lErr').textContent = authMsg(x); }
+  b.disabled = false;
+};
+
+$('regForm').onsubmit = async (e) => {
+  e.preventDefault(); const err = $('rErr'); err.textContent = '';
+  const name = $('rName').value.trim(), uname = $('rUser').value.trim().toLowerCase(), email = $('rEmail').value.trim();
+  if (name.length < 2) return err.textContent = 'পূর্ণ নাম লিখুন।';
+  if (!/^[a-z0-9_]{3,20}$/.test(uname)) return err.textContent = 'ইউজার নেম ৩–২০ অক্ষরের হতে হবে (a–z, 0–9, _)।';
+  if ($('rPass').value !== $('rPass2').value) return err.textContent = 'দুটি পাসওয়ার্ড মিলছে না।';
+  const b = e.submitter; b.disabled = true; registering = true;
+  try {
+    if ((await getDoc(doc(db, 'usernames', uname))).exists()) throw new Error('taken');
+    const cred = await createUserWithEmailAndPassword(auth, email, $('rPass').value);
+    try {
+      await updateProfile(cred.user, { displayName: name });
+      await runTransaction(db, async (tx) => {
+        const ref = doc(db, 'usernames', uname);
+        if ((await tx.get(ref)).exists()) throw new Error('taken');
+        tx.set(ref, { uid: cred.user.uid });
+        tx.set(doc(db, 'users', cred.user.uid), { name, username: uname, points: 0, streak: 0, quizzes: 0, lastPlay: '', createdAt: serverTimestamp() });
+      });
+    } catch (x) { await cred.user.delete(); throw x; }
+    registering = false; await boot(auth.currentUser);
+  } catch (x) { registering = false; err.textContent = authMsg(x); }
+  b.disabled = false;
+};
+
+$('logoutBtn').onclick = () => signOut(auth);
+onAuthStateChanged(auth, (u) => { if (!registering) boot(u); });
+
+async function boot(u) {
+  user = u;
+  $('logoutBtn').classList.toggle('hidden', !u);
+  if (!u) { profile = null; return show('auth'); }
+  try {
+    const s = await getDoc(doc(db, 'users', u.uid));
+    profile = s.exists() ? s.data() : { name: u.displayName || 'শিক্ষার্থী', username: '', points: 0, streak: 0, quizzes: 0, lastPlay: '' };
+  } catch { profile = { name: u.displayName || 'শিক্ষার্থী', username: '', points: 0, streak: 0, quizzes: 0, lastPlay: '' }; }
+  renderHome();
+}
+
+// হোম
+function renderHome() {
+  $('hello').textContent = `স্বাগতম, ${profile.name}`;
+  $('uname').textContent = profile.username ? '@' + profile.username : '';
+  $('sPts').textContent = bn(profile.points || 0); $('sStreak').textContent = bn(profile.streak || 0); $('sQuiz').textContent = bn(profile.quizzes || 0);
+  $('chips').innerHTML = [5, 6, 7, 8, 9, 10].map((c) => `<button class="chip ${c === cls ? 'on' : ''}" data-c="${c}">${bn(c)}ম শ্রেণি</button>`).join('');
+  $('hErr').textContent = ''; show('home'); loadBoard(); checkPlayed();
+}
+$('chips').onclick = (e) => {
+  const c = e.target.dataset.c; if (!c) return;
+  cls = Number(c); localStorage.setItem('sz_class', cls);
+  [...$('chips').children].forEach((x) => x.classList.toggle('on', x.dataset.c === c)); checkPlayed();
+};
+
+const todayBD = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+async function checkPlayed() {
+  const n = $('played'); n.classList.add('hidden'); alreadyPlayed = false;
+  try {
+    const s = await getDoc(doc(db, 'results', `${user.uid}_${todayBD()}_${cls}`));
+    if (s.exists()) { alreadyPlayed = true; n.textContent = `আজ এই ক্লাসের কুইজ খেলা হয়ে গেছে (${bn(s.data().score)}/${bn(s.data().total)})। আবার অনুশীলন করতে পারো, তবে নতুন পয়েন্ট পাবে না।`; n.classList.remove('hidden'); }
+  } catch {}
+}
+
+async function loadBoard() {
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), orderBy('points', 'desc'), limit(10)));
+    const medals = ['🥇', '🥈', '🥉'];
+    $('lb').innerHTML = snap.docs.map((d, i) => `<li class="${d.id === user.uid ? 'me' : ''}"><span>${medals[i] || bn(i + 1) + '.'} ${esc(d.data().name)}</span><span>${bn(d.data().points || 0)} পয়েন্ট</span></li>`).join('') || '<li class="mute">এখনো কেউ নেই, তুমিই প্রথম হও!</li>';
+  } catch { $('lb').innerHTML = '<li class="mute">তালিকা লোড করা যায়নি।</li>'; }
+}
+
+// কুইজ
+$('startBtn').onclick = async () => {
+  const b = $('startBtn'); b.disabled = true; b.textContent = 'কুইজ তৈরি হচ্ছে…'; $('hErr').textContent = '';
+  try {
+    const r = await fetch(`/api/quiz?class=${cls}`); if (!r.ok) throw 0;
+    quiz = await r.json(); idx = 0; score = 0; wrong = []; show('quiz'); renderQ();
+  } catch { $('hErr').textContent = 'আজকের কুইজ এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'; }
+  b.disabled = false; b.textContent = 'কুইজ শুরু করো';
+};
+
+function renderQ() {
+  const q = quiz.questions[idx], total = quiz.questions.length; answered = false;
+  $('progTxt').textContent = `প্রশ্ন ${bn(idx + 1)} / ${bn(total)} • ${bn(cls)}ম শ্রেণি`;
+  $('progBar').style.width = (idx / total * 100) + '%';
+  $('qSubject').textContent = q.subject || 'সাধারণ'; $('qText').textContent = q.q;
+  $('opts').innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('');
+  $('fb').classList.add('hidden'); $('nextBtn').classList.add('hidden');
+  $('nextBtn').textContent = idx === total - 1 ? 'ফলাফল দেখো' : 'পরের প্রশ্ন';
+}
+$('opts').onclick = (e) => {
+  const btn = e.target.closest('.opt'); if (!btn || answered) return; answered = true;
+  const q = quiz.questions[idx], pick = Number(btn.dataset.i), ok = pick === q.answer;
+  [...$('opts').children].forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add('ok'); else if (i === pick) b.classList.add('bad'); });
+  if (ok) score++; else wrong.push({ q, pick });
+  $('fb').innerHTML = `<b>${ok ? '✓ সঠিক উত্তর!' : '✗ ভুল হয়েছে'}</b><br>${ok ? '' : `সঠিক উত্তর: <b>${esc(q.options[q.answer])}</b><br>`}${esc(q.explanation)}`;
+  $('fb').classList.remove('hidden'); $('nextBtn').classList.remove('hidden');
+};
+$('nextBtn').onclick = () => { if (++idx < quiz.questions.length) renderQ(); else finish(); };
+
+async function finish() {
+  const total = quiz.questions.length, pts = alreadyPlayed ? 0 : score * 10, pct = score / total;
+  $('rScore').textContent = `${bn(score)}/${bn(total)}`;
+  $('rMsg').textContent = pct === 1 ? 'অসাধারণ! পুরো নম্বর পেয়েছ 🎉' : pct >= .7 ? 'দারুণ হয়েছে, এভাবেই চালিয়ে যাও!' : pct >= .4 ? 'ভালো চেষ্টা, নিচের সমাধানগুলো দেখে নাও।' : 'কোনো সমস্যা নেই, সমাধানগুলো পড়ে কালকে আরও ভালো করো!';
+  $('rPts').textContent = alreadyPlayed ? 'এটি অনুশীলন, তাই নতুন পয়েন্ট যোগ হয়নি।' : `+${bn(pts)} পয়েন্ট অর্জন করেছ`;
+  $('reviewCard').classList.toggle('hidden', !wrong.length);
+  $('review').innerHTML = wrong.map(({ q, pick }) => `<div class="rev"><b style="color:var(--text)">${esc(q.q)}</b><br><span class="mute">তোমার উত্তর: ${esc(q.options[pick])}</span><br><b>সঠিক: ${esc(q.options[q.answer])}</b><br>${esc(q.explanation)}</div>`).join('');
+  show('result');
+  if (alreadyPlayed) return;
+  try {
+    const date = quiz.date, y = new Date(date + 'T00:00:00Z'); y.setUTCDate(y.getUTCDate() - 1);
+    const yest = y.toISOString().slice(0, 10);
+    const streak = profile.lastPlay === date ? profile.streak : profile.lastPlay === yest ? (profile.streak || 0) + 1 : 1;
+    await setDoc(doc(db, 'results', `${user.uid}_${date}_${cls}`), { uid: user.uid, class: cls, date, score, total, at: serverTimestamp() });
+    await updateDoc(doc(db, 'users', user.uid), { points: increment(pts), quizzes: increment(1), streak, lastPlay: date });
+    profile = { ...profile, points: (profile.points || 0) + pts, quizzes: (profile.quizzes || 0) + 1, streak, lastPlay: date };
+    alreadyPlayed = true;
+  } catch { toast('ফলাফল সেভ করা যায়নি'); }
+}
+$('homeBtn').onclick = renderHome;
+$('againBtn').onclick = () => $('startBtn').click();
+</script>
+</body>
+</html>
