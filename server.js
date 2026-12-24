@@ -1,6 +1,6 @@
 /* Study Zone – server
-   প্রতিদিন (ঢাকা সময়) প্রতিটি ক্লাসের জন্য একবার কুইজ তৈরি হয়ে ক্যাশ হয়।
-   Env: GEMINI_API_KEY (প্রয়োজনীয়), GEMINI_MODEL, QUESTIONS_PER_QUIZ, PORT */
+   প্রতিদিন (ঢাকা সময়) প্রতি ক্লাসের কুইজ একবার তৈরি হয়ে ক্যাশ হয়।
+   Env: GEMINI_API_KEY (প্রয়োজনীয়), GEMINI_MODEL, QUESTIONS_PER_QUIZ (ডিফল্ট ৩০, সর্বোচ্চ ৬০) */
 const express = require('express');
 const fs = require('fs');
 const os = require('os');
@@ -8,8 +8,8 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const COUNT = Math.min(Math.max(parseInt(process.env.QUESTIONS_PER_QUIZ || '10', 10), 5), 30);
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const COUNT = Math.min(Math.max(parseInt(process.env.QUESTIONS_PER_QUIZ || '30', 10), 5), 60);
+const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean))];
 const CACHE_DIR = process.env.VERCEL ? os.tmpdir() : path.join(__dirname, '.cache');
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 
@@ -17,73 +17,82 @@ const memory = new Map();
 const pending = new Map();
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 
-// API key না থাকলে শুধু পরীক্ষামূলক ব্যবহারের জন্য
+// API key না থাকলে শুধু পরীক্ষার জন্য
 const FALLBACK = [
   ['বাংলাদেশের রাজধানী কোনটি?', ['ঢাকা', 'চট্টগ্রাম', 'খুলনা', 'সিলেট'], 0, 'বাংলাদেশের রাজধানী ঢাকা।', 'সাধারণ জ্ঞান'],
   ['১২ × ৮ = কত?', ['৮৬', '৯৬', '১০৬', '৮৮'], 1, '১২ × ৮ = ৯৬।', 'গণিত'],
   ['পানির রাসায়নিক সংকেত কোনটি?', ['CO₂', 'O₂', 'H₂O', 'NaCl'], 2, 'দুটি হাইড্রোজেন ও একটি অক্সিজেন পরমাণু মিলে H₂O।', 'বিজ্ঞান'],
-  ['"Book" শব্দের বহুবচন কোনটি?', ['Bookes', 'Books', 'Bookies', 'Book'], 1, 'বেশির ভাগ বিশেষ্যের শেষে s যোগ করে বহুবচন হয়।', 'ইংরেজি'],
-  ['বাংলাদেশের জাতীয় ফুল কোনটি?', ['গোলাপ', 'শাপলা', 'জবা', 'কদম'], 1, 'শাপলা বাংলাদেশের জাতীয় ফুল।', 'সাধারণ জ্ঞান'],
-  ['সূর্য থেকে পৃথিবীতে কীভাবে তাপ আসে?', ['পরিবহন', 'পরিচলন', 'বিকিরণ', 'অভিস্রবণ'], 2, 'শূন্য মাধ্যমে তাপ আসে বিকিরণ পদ্ধতিতে।', 'বিজ্ঞান'],
-  ['একটি ত্রিভুজের তিন কোণের সমষ্টি কত?', ['৯০°', '১৮০°', '২৭০°', '৩৬০°'], 1, 'যেকোনো ত্রিভুজের তিন কোণের সমষ্টি ১৮০°।', 'গণিত'],
-  ['"আমার সোনার বাংলা" গানের রচয়িতা কে?', ['নজরুল ইসলাম', 'রবীন্দ্রনাথ ঠাকুর', 'জসীমউদ্দীন', 'দ্বিজেন্দ্রলাল রায়'], 1, 'গানটি রবীন্দ্রনাথ ঠাকুরের লেখা।', 'বাংলা']
+  ['বাংলাদেশের জাতীয় ফুল কোনটি?', ['গোলাপ', 'শাপলা', 'জবা', 'কদম'], 1, 'শাপলা বাংলাদেশের জাতীয় ফুল।', 'সাধারণ জ্ঞান']
 ].map(([q, options, answer, explanation, subject]) => ({ q, options, answer, explanation, subject }));
 
-function prompt(cls, date) {
-  return `তুমি বাংলাদেশের NCTB পাঠ্যক্রম অনুযায়ী একজন অভিজ্ঞ শিক্ষক। শ্রেণি ${cls}-এর শিক্ষার্থীদের জন্য ঠিক ${COUNT}টি MCQ প্রশ্ন বানাও (তারিখ: ${date}, প্রতিদিন নতুন ও ভিন্ন প্রশ্ন)।
+function prompt(cls, date, n, subjects) {
+  return `তুমি বাংলাদেশের NCTB পাঠ্যক্রম অনুযায়ী একজন অভিজ্ঞ শিক্ষক। শ্রেণি ${cls}-এর শিক্ষার্থীদের জন্য ঠিক ${n}টি MCQ প্রশ্ন বানাও (তারিখ: ${date}, প্রতিদিন নতুন ও ভিন্ন প্রশ্ন)।
+বিষয় (সবগুলো থেকে সমান ভাগে): ${subjects.join(', ')}।
 নিয়ম:
-- বিষয় মিশিয়ে দাও: বাংলা, ইংরেজি, গণিত, বিজ্ঞান, বাংলাদেশ ও বিশ্বপরিচয়/সাধারণ জ্ঞান${cls >= 9 ? ', তথ্য ও যোগাযোগ প্রযুক্তি' : ''}।
 - ইংরেজি বিষয়ের প্রশ্ন ইংরেজিতে, বাকি সব বাংলায়। ক্লাসের মান অনুযায়ী কঠিনতা রাখো।
-- প্রতিটির ঠিক ৪টি অপশন, সঠিক উত্তর ০–৩ এর মধ্যে এলোমেলো জায়গায় রাখো।
-- explanation হবে বাংলায়, ১–২ বাক্যে, কেন উত্তরটি সঠিক তা বুঝিয়ে।
-- তথ্য অবশ্যই নির্ভুল হতে হবে; নিশ্চিত না হলে প্রশ্ন বদলে দাও।
+- প্রতিটির ঠিক ৪টি অপশন; সঠিক উত্তরের অবস্থান (০–৩) এলোমেলো রাখো।
+- explanation বাংলায়, ১–২ বাক্যে, কেন উত্তরটি সঠিক তা বুঝিয়ে।
+- তথ্য অবশ্যই নির্ভুল হতে হবে।
 শুধু JSON অ্যারে দাও: [{"subject":"","q":"","options":["","","",""],"answer":0,"explanation":""}]`;
 }
 
 const valid = (x) => x && typeof x.q === 'string' && Array.isArray(x.options) && x.options.length === 4 &&
   Number.isInteger(x.answer) && x.answer >= 0 && x.answer <= 3 && typeof x.explanation === 'string';
 
-async function generate(cls, date) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    const start = (cls + Number(date.replace(/-/g, ''))) % FALLBACK.length;
-    return FALLBACK.map((_, i) => FALLBACK[(start + i) % FALLBACK.length]).slice(0, COUNT);
+async function callGemini(model, text, thinkingOff) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.9, ...(thinkingOff ? { thinkingConfig: { thinkingBudget: 0 } } : {}) }
+    })
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error(`${model} → ${r.status} ${(data.error && data.error.message) || ''}`.slice(0, 220));
+    e.status = r.status; throw e;
   }
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt(cls, date) }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.9 }
-      })
-    });
-    if (!r.ok) continue;
+  return JSON.parse(data.candidates[0].content.parts[0].text);
+}
+
+async function batch(cls, date, n, subjects) {
+  const text = prompt(cls, date, n, subjects);
+  let last;
+  for (const model of MODELS) for (const off of [true, false]) {
     try {
-      const data = await r.json();
-      const list = JSON.parse(data.candidates[0].content.parts[0].text).filter(valid).slice(0, COUNT);
-      if (list.length >= Math.min(5, COUNT)) return list;
-    } catch (_) { /* আবার চেষ্টা */ }
+      const list = (await callGemini(model, text, off)).filter(valid).slice(0, n);
+      if (list.length) return list;
+    } catch (e) { last = e; if (e.status === 401 || e.status === 403) throw e; }
   }
-  throw new Error('generation_failed');
+  throw last || new Error('empty_response');
+}
+
+async function generate(cls, date) {
+  if (!process.env.GEMINI_API_KEY) return FALLBACK;
+  const subjects = ['বাংলা', 'ইংরেজি', 'গণিত', 'বিজ্ঞান', 'বাংলাদেশ ও বিশ্বপরিচয় / সাধারণ জ্ঞান', ...(cls >= 9 ? ['তথ্য ও যোগাযোগ প্রযুক্তি'] : [])];
+  const batches = Math.ceil(COUNT / 10), per = Math.ceil(COUNT / batches);
+  // সমান্তরালে অনেকগুলো ছোট অনুরোধ, তাই দ্রুত হয়
+  const res = await Promise.allSettled(Array.from({ length: batches }, (_, i) => {
+    const sub = subjects.filter((_, j) => j % batches === i);
+    return batch(cls, date, per, sub.length ? sub : subjects);
+  }));
+  const seen = new Set(), all = [];
+  res.filter((x) => x.status === 'fulfilled').flatMap((x) => x.value).forEach((x) => { if (!seen.has(x.q)) { seen.add(x.q); all.push(x); } });
+  if (all.length < Math.ceil(COUNT * 0.5)) throw (res.find((x) => x.status === 'rejected') || {}).reason || new Error('too_few_questions');
+  return all.sort(() => Math.random() - 0.5).slice(0, COUNT);
 }
 
 async function getQuiz(cls) {
-  const date = today();
-  const id = `${date}_${cls}`;
+  const date = today(), id = `${date}_${cls}`;
   if (memory.has(id)) return memory.get(id);
   const file = path.join(CACHE_DIR, `${id}.json`);
-  if (fs.existsSync(file)) {
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-    memory.set(id, saved);
-    return saved;
-  }
+  if (fs.existsSync(file)) { const s = JSON.parse(fs.readFileSync(file, 'utf8')); memory.set(id, s); return s; }
   if (!pending.has(id)) {
     pending.set(id, generate(cls, date).then((questions) => {
       const quiz = { date, class: cls, questions };
       memory.set(id, quiz);
-      fs.writeFileSync(file, JSON.stringify(quiz));
+      try { fs.writeFileSync(file, JSON.stringify(quiz)); } catch (_) {}
       return quiz;
     }).finally(() => pending.delete(id)));
   }
@@ -92,12 +101,12 @@ async function getQuiz(cls) {
 
 app.get('/api/quiz', async (req, res) => {
   const cls = parseInt(req.query.class, 10);
-  if (!(cls >= 5 && cls <= 10)) return res.status(400).json({ error: 'class must be 5-10' });
+  if (!(cls >= 5 && cls <= 10)) return res.status(400).json({ error: 'bad_class', detail: 'ক্লাস ৫–১০ এর মধ্যে হতে হবে' });
   try {
     res.set('Cache-Control', 'no-store').json(await getQuiz(cls));
   } catch (e) {
     console.error(e.message);
-    res.status(503).json({ error: 'quiz_unavailable' });
+    res.status(503).json({ error: 'quiz_unavailable', detail: e.message });
   }
 });
 

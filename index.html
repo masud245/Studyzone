@@ -150,7 +150,7 @@ input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1p
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeFirestore, doc, getDoc, setDoc, updateDoc, runTransaction, increment, collection, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, runTransaction, increment, collection, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyBgDjVOrR6i67h4K1iEP3SMLYxZXFWBWF4",
@@ -161,8 +161,7 @@ const app = initializeApp({
   appId: "1:62094262813:web:f01a6597b895a19f103cf4",
   measurementId: "G-9ESGH43D46"
 });
-// মোবাইল নেটওয়ার্ক/প্রক্সিতে Firestore-এর স্ট্রিম আটকে গেলে "client is offline" এরর এড়াতে লং-পোলিং স্বয়ংক্রিয়ভাবে চালু
-const auth = getAuth(app), db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+const auth = getAuth(app), db = getFirestore(app);
 
 const $ = (id) => document.getElementById(id);
 const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
@@ -191,15 +190,8 @@ const authMsg = (e) => ({
   'auth/invalid-credential': 'ইমেইল বা পাসওয়ার্ড ভুল।', 'auth/invalid-email': 'ইমেইল ঠিকভাবে লিখুন।',
   'auth/email-already-in-use': 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।', 'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
   'auth/too-many-requests': 'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার চেষ্টা করুন।', 'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।',
-  'auth/operation-not-allowed': 'Firebase Console-এ Email/Password সাইন-ইন চালু করা নেই।',
-  'auth/configuration-not-found': 'Firebase Console-এ Authentication চালু করা নেই (Get started চাপুন)।',
-  'auth/unauthorized-domain': 'এই ওয়েবসাইটের ডোমেইন Firebase-এর Authorized domains-এ যোগ করা নেই।',
-  'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'API Key ঠিক নয়।',
-  'permission-denied': 'Firestore রুলস ডেটা লেখার অনুমতি দিচ্ছে না। Firestore Rules ঠিক করুন।',
-  'unavailable': 'Firestore ডাটাবেস পাওয়া যাচ্ছে না। Firebase Console-এ Firestore Database তৈরি করুন।',
-  'not-found': 'Firestore ডাটাবেস তৈরি করা নেই। Firebase Console-এ Firestore Database তৈরি করুন।',
   taken: 'এই ইউজার নেম আগেই নেওয়া হয়েছে।'
-}[e.code || e.message] || `কিছু একটা সমস্যা হয়েছে (${e.code || e.message})`);
+}[e.code || e.message] || 'কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন।');
 
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault(); $('lErr').textContent = '';
@@ -217,6 +209,7 @@ $('regForm').onsubmit = async (e) => {
   if ($('rPass').value !== $('rPass2').value) return err.textContent = 'দুটি পাসওয়ার্ড মিলছে না।';
   const b = e.submitter; b.disabled = true; registering = true;
   try {
+    if ((await getDoc(doc(db, 'usernames', uname))).exists()) throw new Error('taken');
     const cred = await createUserWithEmailAndPassword(auth, email, $('rPass').value);
     try {
       await updateProfile(cred.user, { displayName: name });
@@ -263,6 +256,7 @@ $('chips').onclick = (e) => {
 const todayBD = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 async function checkPlayed() {
   const n = $('played'); n.classList.add('hidden'); alreadyPlayed = false;
+  prepare(cls).catch(() => {});
   try {
     const s = await getDoc(doc(db, 'results', `${user.uid}_${todayBD()}_${cls}`));
     if (s.exists()) { alreadyPlayed = true; n.textContent = `আজ এই ক্লাসের কুইজ খেলা হয়ে গেছে (${bn(s.data().score)}/${bn(s.data().total)})। আবার অনুশীলন করতে পারো, তবে নতুন পয়েন্ট পাবে না।`; n.classList.remove('hidden'); }
@@ -278,13 +272,33 @@ async function loadBoard() {
 }
 
 // কুইজ
+// আজকের কুইজ: আগে Firestore ক্যাশ (সবার জন্য তাৎক্ষণিক), না থাকলে সার্ভার থেকে তৈরি করে সেভ
+const prep = new Map();
+function prepare(c) {
+  const key = todayBD() + '_' + c;
+  if (!prep.has(key)) {
+    const p = (async () => {
+      const ref = doc(db, 'quizzes', key);
+      try { const s = await getDoc(ref); if (s.exists()) return s.data(); } catch {}
+      const r = await fetch(`/api/quiz?class=${c}`);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || d.error || 'HTTP ' + r.status);
+      try { await setDoc(ref, d); } catch {}
+      return d;
+    })();
+    p.catch(() => prep.delete(key));
+    prep.set(key, p);
+  }
+  return prep.get(key);
+}
+
 $('startBtn').onclick = async () => {
-  const b = $('startBtn'); b.disabled = true; b.textContent = 'কুইজ তৈরি হচ্ছে…'; $('hErr').textContent = '';
-  try {
-    const r = await fetch(`/api/quiz?class=${cls}`); if (!r.ok) throw 0;
-    quiz = await r.json(); idx = 0; score = 0; wrong = []; show('quiz'); renderQ();
-  } catch { $('hErr').textContent = 'আজকের কুইজ এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।'; }
-  b.disabled = false; b.textContent = 'কুইজ শুরু করো';
+  const b = $('startBtn'); b.disabled = true; $('hErr').textContent = '';
+  const msgs = ['আজকের কুইজ সাজানো হচ্ছে…', 'প্রশ্ন বাছাই চলছে…', 'প্রায় হয়ে এসেছে…']; let i = 0; b.textContent = msgs[0];
+  const t = setInterval(() => { b.textContent = msgs[Math.min(++i, 2)]; }, 5000);
+  try { quiz = await prepare(cls); idx = 0; score = 0; wrong = []; show('quiz'); renderQ(); }
+  catch (e) { $('hErr').textContent = 'কুইজ লোড হয়নি: ' + e.message; }
+  clearInterval(t); b.disabled = false; b.textContent = 'কুইজ শুরু করো';
 };
 
 function renderQ() {
